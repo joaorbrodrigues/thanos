@@ -1,0 +1,123 @@
+/* Cor dos ícones do app. Ícones de alerta e status mantêm as próprias cores. */
+:host {
+    --slds-c-icon-color-foreground-default: #6f3c89;
+    --sds-c-icon-color-foreground-default: #6f3c89;
+}
+
+.card-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* O fundo fica só neste ícone: herdado, ele também cobriria os ícones sem fundo. */
+.card-icon {
+    --slds-c-icon-color-background: #6f3c89;
+    --sds-c-icon-color-background: #6f3c89;
+}
+
+/* Ícones dentro de botões, como o de ajuda dos campos, usam outra propriedade. */
+.icon-button,
+.short-field {
+    --slds-c-icon-color-foreground: #6f3c89;
+    --sds-c-icon-color-foreground: #6f3c89;
+}
+
+/* Em telas largas o formulário fica centralizado, em vez de esticar os campos. */
+.policy-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+    max-width: 80rem;
+    margin: 0 auto;
+    padding: 0.5rem 1rem 1rem;
+}
+
+.panel {
+    padding: 1.25rem;
+    border: 1px solid #d8dde6;
+    border-radius: 0.25rem;
+    background-color: #ffffff;
+}
+
+.panel-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.stack {
+    display: grid;
+    gap: 0.75rem;
+}
+
+.short-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.short-field {
+    width: 10rem;
+}
+
+.warning {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-left: 4px solid #dd7a01;
+    background-color: #fef4e8;
+}
+
+.wide {
+    grid-column: 1 / -1;
+}
+
+.filter-row {
+    display: grid;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 3fr) minmax(0, 4fr) auto;
+    gap: 0.75rem;
+    align-items: start;
+    margin-bottom: 0.75rem;
+}
+
+/* Alinha a lixeira com o campo, abaixo da altura do rótulo. */
+.filter-remove {
+    padding-top: 1.5rem;
+}
+
+.run-filters {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 16rem)) auto;
+    gap: 0.75rem;
+    align-items: end;
+    justify-content: start;
+    padding: 0 1rem 1rem;
+}
+
+.summary {
+    max-width: 78rem;
+    margin: 0 auto 1rem;
+    text-align: center;
+}
+
+@media (max-width: 64rem) {
+    .policy-form {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 40rem) {
+    .filter-row,
+    .run-filters {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .filter-remove {
+        padding-top: 0;
+    }
+}

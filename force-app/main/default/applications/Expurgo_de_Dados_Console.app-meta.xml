@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomApplication xmlns="http://soap.sforce.com/2006/04/metadata">
+    <brand>
+        <headerColor>#6F3C89</headerColor>
+        <shouldOverrideOrgTheme>false</shouldOverrideOrgTheme>
+    </brand>
+    <description>Expurgo de dados: simula, aprova e agenda a exclusão de registros antigos.</description>
+    <formFactors>Large</formFactors>
+    <isNavAutoTempTabsDisabled>false</isNavAutoTempTabsDisabled>
+    <isNavPersonalizationDisabled>false</isNavPersonalizationDisabled>
+    <label>Thanos</label>
+    <navType>Console</navType>
+    <tabs>Expurgo_de_Dados</tabs>
+    <tabs>PurgeRun__c</tabs>
+    <uiType>Lightning</uiType>
+</CustomApplication>

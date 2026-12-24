@@ -1,0 +1,13 @@
+/* A seta é decorativa: o clique deve chegar ao campo de texto. */
+.arrow {
+    pointer-events: none;
+}
+
+.option {
+    cursor: pointer;
+    white-space: normal;
+}
+
+.selected {
+    font-weight: 700;
+}

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>DailyHour__c</fullName>
+    <description>Hora em que as políticas automáticas são executadas.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <inlineHelpText>Hora cheia de 0 a 23, no fuso horário da org. Exemplo: 2 para 02:00, 22 para 22:00.</inlineHelpText>
+    <label>Hora da execução diária (0 a 23)</label>
+    <precision>2</precision>
+    <scale>0</scale>
+    <type>Number</type>
+</CustomField>

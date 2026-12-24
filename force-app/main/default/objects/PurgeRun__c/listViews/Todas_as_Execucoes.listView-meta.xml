@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListView xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Todas_as_Execucoes</fullName>
+    <columns>NAME</columns>
+    <columns>Policy__c</columns>
+    <columns>ObjectApiName__c</columns>
+    <columns>IsScheduled__c</columns>
+    <columns>Status__c</columns>
+    <columns>MatchedCount__c</columns>
+    <columns>DeletedCount__c</columns>
+    <columns>FailedCount__c</columns>
+    <columns>CREATEDBY_USER</columns>
+    <columns>ApprovedBy__c</columns>
+    <columns>CREATED_DATE</columns>
+    <filterScope>Everything</filterScope>
+    <label>Todas as Execuções</label>
+</ListView>

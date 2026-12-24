@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Status__c</fullName>
+    <label>Status</label>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Counting</fullName>
+                <default>false</default>
+                <label>Simulando</label>
+            </value>
+            <value>
+                <fullName>AwaitingApproval</fullName>
+                <default>false</default>
+                <label>Aguardando aprovação</label>
+            </value>
+            <value>
+                <fullName>Deleting</fullName>
+                <default>false</default>
+                <label>Excluindo</label>
+            </value>
+            <value>
+                <fullName>Completed</fullName>
+                <default>false</default>
+                <label>Concluído</label>
+            </value>
+            <value>
+                <fullName>CompletedWithErrors</fullName>
+                <default>false</default>
+                <label>Concluído com erros</label>
+            </value>
+            <value>
+                <fullName>Failed</fullName>
+                <default>false</default>
+                <label>Falhou</label>
+            </value>
+            <value>
+                <fullName>Cancelled</fullName>
+                <default>false</default>
+                <label>Cancelado</label>
+            </value>
+            <value>
+                <fullName>Expired</fullName>
+                <default>false</default>
+                <label>Expirado</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>

@@ -1,0 +1,67 @@
+<template>
+  <div class={formClass}>
+    <label class="slds-form-element__label" for="search">
+      <abbr class="slds-required" title="obrigatório">*</abbr>{label}
+    </label>
+    <div class="slds-form-element__control">
+      <div class={comboboxClass}>
+        <div class="slds-combobox__form-element slds-input-has-icon slds-input-has-icon_right" role="none">
+          <input
+            id="search"
+            class="slds-input slds-combobox__input"
+            type="text"
+            role="combobox"
+            autocomplete="off"
+            placeholder="Digite para buscar"
+            aria-autocomplete="list"
+            aria-haspopup="listbox"
+            aria-controls="options"
+            aria-describedby="error"
+            aria-expanded={ariaExpanded}
+            aria-invalid={ariaInvalid}
+            aria-activedescendant={activeId}
+            value={inputValue}
+            onfocus={handleOpen}
+            onclick={handleOpen}
+            oninput={handleInput}
+            onchange={handleNativeChange}
+            onkeydown={handleKeyDown}
+            onblur={handleBlur}
+          />
+          <span class="arrow slds-icon_container slds-input__icon slds-input__icon_right">
+            <lightning-icon icon-name="utility:down" size="x-small"></lightning-icon>
+          </span>
+        </div>
+        <div
+          id="options"
+          class="slds-dropdown slds-dropdown_length-7 slds-dropdown_fluid"
+          role="listbox"
+          aria-label={label}
+          onmousedown={handleListMouseDown}
+        >
+          <ul lwc:if={isOpen} class="slds-listbox slds-listbox_vertical" role="presentation">
+            <template for:each={rows} for:item="row">
+              <li key={row.value} class="slds-listbox__item" role="presentation">
+                <div
+                  id={row.id}
+                  data-value={row.value}
+                  data-active={row.isActive}
+                  class={row.className}
+                  role="option"
+                  aria-selected={row.ariaSelected}
+                  onclick={handleOptionClick}
+                >
+                  {row.label}
+                </div>
+              </li>
+            </template>
+            <li lwc:if={hasNoRows} class="slds-p-horizontal_medium slds-p-vertical_x-small" role="presentation">
+              <span role="status">Nenhuma opção encontrada.</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div id="error" class="slds-form-element__help" aria-live="polite">{errorMessage}</div>
+  </div>
+</template>

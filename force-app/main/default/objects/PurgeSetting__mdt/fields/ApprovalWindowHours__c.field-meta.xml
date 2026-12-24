@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>ApprovalWindowHours__c</fullName>
+    <description>Tempo que uma simulação pode esperar pela aprovação antes de expirar.</description>
+    <fieldManageability>DeveloperControlled</fieldManageability>
+    <inlineHelpText>De 1 a 168 horas (7 dias), contadas a partir do fim da simulação. Exemplo: 24 para um dia.</inlineHelpText>
+    <label>Prazo para aprovação (horas)</label>
+    <precision>3</precision>
+    <scale>0</scale>
+    <type>Number</type>
+</CustomField>

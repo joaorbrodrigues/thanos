@@ -1,0 +1,51 @@
+<template>
+  <lightning-modal-header label={title}></lightning-modal-header>
+  <lightning-modal-body>
+    <div lwc:if={hasRecords} class="slds-scrollable_x">
+      <table class="slds-table slds-table_cell-buffer slds-table_bordered" aria-label={title}>
+        <thead>
+          <tr>
+            <th scope="col">Nome</th>
+            <th scope="col">Criado em</th>
+            <th scope="col">Criado por</th>
+            <th scope="col">Modificado por</th>
+            <th scope="col">Última alteração (SystemModstamp)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template for:each={records} for:item="record">
+            <tr key={record.id}>
+              <td><a href={record.url} data-id={record.id} onclick={handleOpenRecord}>{record.name}</a></td>
+              <td>
+                <lightning-formatted-date-time
+                  value={record.createdDate}
+                  year="numeric"
+                  month="2-digit"
+                  day="2-digit"
+                  hour="2-digit"
+                  minute="2-digit"
+                ></lightning-formatted-date-time>
+              </td>
+              <td>{record.createdBy}</td>
+              <td>{record.lastModifiedBy}</td>
+              <td>
+                <lightning-formatted-date-time
+                  value={record.systemModstamp}
+                  year="numeric"
+                  month="2-digit"
+                  day="2-digit"
+                  hour="2-digit"
+                  minute="2-digit"
+                ></lightning-formatted-date-time>
+              </td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+    <p lwc:else>Nenhum registro atende mais a esta consulta.</p>
+  </lightning-modal-body>
+  <lightning-modal-footer>
+    <lightning-button label="Fechar" onclick={handleClose}></lightning-button>
+  </lightning-modal-footer>
+</template>

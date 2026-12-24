@@ -1,0 +1,416 @@
+<template>
+  <div class="slds-is-relative">
+    <lightning-spinner
+      lwc:if={isLoading}
+      alternative-text="Carregando"
+    ></lightning-spinner>
+
+    <lightning-card
+      lwc:if={showNoAccess}
+      title="Thanos"
+      icon-name="utility:lock"
+    >
+      <p class="slds-p-horizontal_medium">
+        Você não tem acesso a este app. Solicite o conjunto de permissões
+        "Expurgo de Dados: Operador".
+      </p>
+    </lightning-card>
+
+    <template lwc:if={canOperate}>
+      <div
+        lwc:if={hasConfigurationErrors}
+        class="slds-box slds-box_x-small slds-theme_error slds-m-bottom_small"
+        role="alert"
+      >
+        <p>
+          Corrija em Setup, em Custom Metadata Types:
+        </p>
+        <template for:each={configurationErrors} for:item="message">
+          <p key={message}>{message}</p>
+        </template>
+      </div>
+      <lightning-tabset variant="scoped" active-tab-value={activeTab}>
+        <lightning-tab label="Configurar" value="configure" onactive={handleTabActive}>
+          <lightning-card>
+            <span slot="title" class="card-title">
+              <lightning-icon class="card-icon" icon-name="standard:record_delete" size="small"></lightning-icon>
+              Política de expurgo
+            </span>
+            <div class="policy-form">
+              <section class="panel">
+                <h3 class="panel-header">
+                  <lightning-icon
+                    icon-name="utility:contract_alt"
+                    size="small"
+                  ></lightning-icon>
+                  Política
+                </h3>
+                <div class="stack">
+                  <lightning-combobox
+                    label="Abrir ou criar"
+                    options={policyOptions}
+                    value={policyId}
+                    onchange={handlePolicyChange}
+                  ></lightning-combobox>
+                  <lightning-input
+                    data-form
+                    name="name"
+                    label="Nome"
+                    value={form.name}
+                    max-length="80"
+                    required
+                    onchange={handleFormChange}
+                  ></lightning-input>
+                </div>
+              </section>
+
+              <section class="panel">
+                <h3 class="panel-header">
+                  <lightning-icon
+                    icon-name="utility:database"
+                    size="small"
+                  ></lightning-icon>
+                  O que excluir
+                </h3>
+                <div class="stack">
+                  <c-purge-field-picker
+                    data-form
+                    label="Objeto"
+                    options={objects}
+                    value={form.objectApiName}
+                    onchange={handleObjectChange}
+                  ></c-purge-field-picker>
+                  <div class="short-fields">
+                    <lightning-input
+                      class="short-field"
+                      data-form
+                      type="number"
+                      name="retentionDays"
+                      label="Retenção (dias)"
+                      field-level-help={retentionHelp}
+                      value={form.retentionDays}
+                      min={minRetentionDays}
+                      step="1"
+                      required
+                      onchange={handleFormChange}
+                    ></lightning-input>
+                    <lightning-input
+                      class="short-field"
+                      data-form
+                      type="number"
+                      name="batchSize"
+                      label="Tamanho do lote"
+                      field-level-help="Reduza se o objeto tiver automações pesadas na exclusão."
+                      value={form.batchSize}
+                      min="1"
+                      max="2000"
+                      step="1"
+                      required
+                      onchange={handleFormChange}
+                    ></lightning-input>
+                  </div>
+                </div>
+              </section>
+
+              <div lwc:if={cascadeWarning} class="warning wide" role="alert">
+                <lightning-icon
+                  icon-name="utility:warning"
+                  variant="warning"
+                  size="x-small"
+                  alternative-text="Atenção"
+                ></lightning-icon>
+                <span>{cascadeWarning}</span>
+              </div>
+
+              <section class="panel wide">
+                <h3 class="panel-header">
+                  <lightning-icon
+                    icon-name="utility:filterList"
+                    size="small"
+                  ></lightning-icon>
+                  Filtros adicionais (todos devem ser atendidos)
+                </h3>
+                <p lwc:if={hasNoFilters} class="slds-text-color_weak slds-m-bottom_small">
+                  Sem filtros, todos os registros mais antigos que a retenção serão
+                  incluídos.
+                </p>
+                <template for:each={filterRows} for:item="filter">
+                  <div key={filter.key} class="filter-row">
+                    <c-purge-field-picker
+                      data-form
+                      data-key={filter.key}
+                      name="field"
+                      label="Campo"
+                      options={fields}
+                      value={filter.field}
+                      onchange={handleFilterChange}
+                    ></c-purge-field-picker>
+                    <lightning-combobox
+                      data-form
+                      data-key={filter.key}
+                      name="operator"
+                      label="Operador"
+                      options={filter.operators}
+                      value={filter.operator}
+                      required
+                      onchange={handleFilterChange}
+                    ></lightning-combobox>
+                    <div>
+                      <lightning-combobox
+                        lwc:if={filter.showChoice}
+                        data-form
+                        data-key={filter.key}
+                        name="value"
+                        label="Valor"
+                        options={filter.options}
+                        value={filter.value}
+                        required
+                        onchange={handleFilterChange}
+                      ></lightning-combobox>
+                      <lightning-input
+                        lwc:elseif={filter.showInput}
+                        data-form
+                        data-key={filter.key}
+                        type={filter.inputType}
+                        name="value"
+                        label="Valor"
+                        value={filter.value}
+                        step="any"
+                        required
+                        onchange={handleFilterChange}
+                      ></lightning-input>
+                    </div>
+                    <div class="filter-remove">
+                      <lightning-button-icon
+                        class="icon-button"
+                        data-key={filter.key}
+                        icon-name="utility:delete"
+                        alternative-text="Remover filtro"
+                        title="Remover filtro"
+                        onclick={handleRemoveFilter}
+                      ></lightning-button-icon>
+                    </div>
+                  </div>
+                </template>
+                <lightning-button
+                  class="icon-button"
+                  label="Adicionar filtro"
+                  icon-name="utility:add"
+                  disabled={isFilterDisabled}
+                  onclick={handleAddFilter}
+                ></lightning-button>
+              </section>
+
+              <section lwc:if={selectedPolicy} class="panel wide">
+                <h3 class="panel-header">
+                  <lightning-icon
+                    icon-name="utility:clock"
+                    size="small"
+                  ></lightning-icon>
+                  Execução diária
+                </h3>
+                <p class="slds-m-bottom_small">{scheduleText}</p>
+                <p
+                  lwc:if={isDirty}
+                  class="slds-text-color_weak slds-m-bottom_small"
+                >
+                  Salve as alterações para mudar a execução diária.
+                </p>
+                <lightning-button
+                  lwc:if={showScheduleButton}
+                  label={scheduleButtonLabel}
+                  disabled={isScheduleDisabled}
+                  onclick={handleToggleSchedule}
+                ></lightning-button>
+              </section>
+            </div>
+            <div slot="footer">
+              <p lwc:if={summaryText} class="summary" aria-live="polite">
+                <strong>Resumo:</strong> {summaryText}
+              </p>
+              <lightning-button
+                label="Salvar"
+                disabled={isLoading}
+                onclick={handleSave}
+              ></lightning-button>
+              <lightning-button
+                class="slds-m-left_x-small"
+                variant="brand"
+                label="Salvar e simular"
+                disabled={isLoading}
+                onclick={handleSimulate}
+              ></lightning-button>
+            </div>
+          </lightning-card>
+        </lightning-tab>
+        <lightning-tab label={trackLabel} title={trackTitle} value="track" onactive={handleTabActive}>
+          <c-purge-schedule-overview></c-purge-schedule-overview>
+
+          <div class="slds-m-top_medium">
+            <lightning-card>
+              <span slot="title" class="card-title">
+                <lightning-icon class="card-icon" icon-name="standard:logging" size="small"></lightning-icon>
+                Execuções
+              </span>
+              <div slot="actions">
+                <lightning-button
+                  class="icon-button"
+                  label="Ver aprovadores"
+                  icon-name="utility:people"
+                  disabled={isLoading}
+                  onclick={handleShowApprovers}
+                ></lightning-button>
+                <lightning-button-icon
+                  class="icon-button slds-m-left_small"
+                  icon-name="utility:refresh"
+                  alternative-text="Atualizar"
+                  title="Atualizar"
+                  onclick={handleRefresh}
+                ></lightning-button-icon>
+              </div>
+              <div lwc:if={showRunFilters} class="run-filters">
+                <lightning-combobox
+                  name="status"
+                  label="Status"
+                  options={statusOptions}
+                  value={runFilters.status}
+                  onchange={handleRunFilterChange}
+                ></lightning-combobox>
+                <lightning-combobox
+                  name="origin"
+                  label="Origem"
+                  options={originOptions}
+                  value={runFilters.origin}
+                  onchange={handleRunFilterChange}
+                ></lightning-combobox>
+                <lightning-combobox
+                  name="object"
+                  label="Objeto"
+                  options={objectOptions}
+                  value={runFilters.object}
+                  onchange={handleRunFilterChange}
+                ></lightning-combobox>
+                <lightning-button
+                  label="Limpar filtros"
+                  disabled={isNotFiltered}
+                  onclick={handleClearRunFilters}
+                ></lightning-button>
+              </div>
+              <div lwc:if={hasRuns} class="slds-scrollable_x">
+                <table
+                  class="slds-table slds-table_cell-buffer slds-table_bordered"
+                  aria-label="Execuções"
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col">Número</th>
+                      <th scope="col">Política</th>
+                      <th scope="col">Objeto</th>
+                      <th scope="col">Origem</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Encontrados</th>
+                      <th scope="col">Excluídos</th>
+                      <th scope="col">Falhas</th>
+                      <th scope="col">Simulado por</th>
+                      <th scope="col">Aprovado por</th>
+                      <th scope="col">Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <template for:each={runRows} for:item="row">
+                      <tr key={row.id}>
+                        <td>
+                          <a
+                            href={row.url}
+                            data-id={row.id}
+                            data-object="PurgeRun__c"
+                            title={row.query}
+                            onclick={handleOpenRecord}
+                            >{row.name}</a
+                          >
+                        </td>
+                        <td>{row.policy}</td>
+                        <td>{row.object}</td>
+                        <td>{row.origin}</td>
+                        <td>
+                          <lightning-badge
+                            class={row.badgeClass}
+                            label={row.status}
+                            title={row.errors}
+                          ></lightning-badge>
+                        </td>
+                        <td>
+                          <lightning-formatted-number
+                            value={row.matched}
+                          ></lightning-formatted-number>
+                        </td>
+                        <td>
+                          <lightning-formatted-number
+                            value={row.deleted}
+                          ></lightning-formatted-number>
+                        </td>
+                        <td>
+                          <lightning-formatted-number
+                            value={row.failed}
+                          ></lightning-formatted-number>
+                        </td>
+                        <td>{row.createdBy}</td>
+                        <td>{row.approvedBy}</td>
+                        <td>
+                          <lightning-button
+                            lwc:if={row.canSample}
+                            data-id={row.id}
+                            variant="base"
+                            label="Amostra"
+                            onclick={handleSample}
+                          ></lightning-button>
+                          <lightning-button
+                            lwc:if={row.canApprove}
+                            class="slds-m-left_small"
+                            data-id={row.id}
+                            variant="destructive"
+                            label="Aprovar exclusão"
+                            onclick={handleApprove}
+                          ></lightning-button>
+                          <lightning-button
+                            lwc:if={row.canCancel}
+                            class="slds-m-left_small"
+                            data-id={row.id}
+                            variant="base"
+                            label="Cancelar"
+                            onclick={handleCancel}
+                          ></lightning-button>
+                        </td>
+                      </tr>
+                    </template>
+                  </tbody>
+                </table>
+              </div>
+              <p lwc:else class="slds-p-horizontal_medium">
+                {noRunsText}
+              </p>
+              <div lwc:if={showPagination} slot="footer">
+                <lightning-button
+                  class="icon-button"
+                  label="Anterior"
+                  icon-name="utility:chevronleft"
+                  disabled={isFirstPage}
+                  onclick={handlePreviousPage}
+                ></lightning-button>
+                <span class="slds-m-horizontal_medium" aria-live="polite">{pageText}</span>
+                <lightning-button
+                  class="icon-button"
+                  label="Próxima"
+                  icon-name="utility:chevronright"
+                  icon-position="right"
+                  disabled={isLastPage}
+                  onclick={handleNextPage}
+                ></lightning-button>
+              </div>
+            </lightning-card>
+          </div>
+        </lightning-tab>
+      </lightning-tabset>
+    </template>
+  </div>
+</template>

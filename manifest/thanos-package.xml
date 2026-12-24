@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Package xmlns="http://soap.sforce.com/2006/04/metadata">
+    <types>
+        <members>PurgeBatch</members>
+        <members>PurgeController</members>
+        <members>PurgeException</members>
+        <members>PurgeQueryBuilder</members>
+        <members>PurgeScheduledRun</members>
+        <members>PurgeScheduler</members>
+        <members>PurgeService</members>
+        <members>PurgeStore</members>
+        <members>PurgeTest</members>
+        <name>ApexClass</name>
+    </types>
+    <types>
+        <members>PurgePolicyTrigger</members>
+        <members>PurgeRunTrigger</members>
+        <name>ApexTrigger</name>
+    </types>
+    <types>
+        <members>Expurgo_de_Dados_Console</members>
+        <name>CustomApplication</name>
+    </types>
+    <types>
+        <members>PurgeAllowedObject.HistoricoAcesso</members>
+        <members>PurgeAllowedObject.HistoricoNotificacao</members>
+        <members>PurgeAllowedObject.Log</members>
+        <members>PurgeAllowedObject.LogEntry</members>
+        <members>PurgeAllowedObject.OmniComponentErrorLog</members>
+        <members>PurgeSetting.Default</members>
+        <name>CustomMetadata</name>
+    </types>
+    <types>
+        <members>PurgeAllowedObject__mdt</members>
+        <members>PurgePolicy__c</members>
+        <members>PurgeRun__c</members>
+        <members>PurgeSetting__mdt</members>
+        <name>CustomObject</name>
+    </types>
+    <types>
+        <members>Purge_Approver</members>
+        <members>Purge_Operator</members>
+        <name>CustomPermission</name>
+    </types>
+    <types>
+        <members>Expurgo_de_Dados</members>
+        <members>PurgeRun__c</members>
+        <name>CustomTab</name>
+    </types>
+    <types>
+        <members>PurgeAllowedObject__mdt-Objeto Permitido para Expurgo Layout</members>
+        <members>PurgePolicy__c-Política de Expurgo Layout</members>
+        <members>PurgeRun__c-Execução de Expurgo Layout</members>
+        <members>PurgeSetting__mdt-Configuração de Expurgo Layout</members>
+        <name>Layout</name>
+    </types>
+    <types>
+        <members>purgeApproversModal</members>
+        <members>purgeFieldPicker</members>
+        <members>purgeManager</members>
+        <members>purgeSampleModal</members>
+        <members>purgeScheduleOverview</members>
+        <name>LightningComponentBundle</name>
+    </types>
+    <types>
+        <members>Purge_Approver</members>
+        <members>Purge_Operator</members>
+        <name>PermissionSet</name>
+    </types>
+    <version>67.0</version>
+</Package>

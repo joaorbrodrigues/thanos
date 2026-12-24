@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ValidationRule xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Hora_Valida</fullName>
+    <active>true</active>
+    <errorConditionFormula>OR(ISBLANK(DailyHour__c), DailyHour__c &lt; 0, DailyHour__c &gt; 23)</errorConditionFormula>
+    <errorDisplayField>DailyHour__c</errorDisplayField>
+    <errorMessage>Informe uma hora cheia entre 0 e 23.</errorMessage>
+</ValidationRule>

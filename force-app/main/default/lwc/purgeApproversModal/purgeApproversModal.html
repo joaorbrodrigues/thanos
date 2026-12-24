@@ -1,0 +1,32 @@
+<template>
+  <lightning-modal-header label={title}></lightning-modal-header>
+  <lightning-modal-body>
+    <p class="slds-m-bottom_small">
+      Usuários ativos que podem aprovar exclusões e ativar a execução diária. Em produção, quem simulou não pode aprovar.
+    </p>
+    <table lwc:if={hasApprovers} class="slds-table slds-table_cell-buffer slds-table_bordered" aria-label={title}>
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">E-mail</th>
+          <th scope="col">Perfil</th>
+        </tr>
+      </thead>
+      <tbody>
+        <template for:each={approvers} for:item="approver">
+          <tr key={approver.id}>
+            <td>{approver.name}</td>
+            <td><lightning-formatted-email value={approver.email}></lightning-formatted-email></td>
+            <td>{approver.profile}</td>
+          </tr>
+        </template>
+      </tbody>
+    </table>
+    <p lwc:else>
+      Nenhum aprovador. Atribua o conjunto de permissões "Expurgo de Dados: Aprovador" a um usuário.
+    </p>
+  </lightning-modal-body>
+  <lightning-modal-footer>
+    <lightning-button label="Fechar" onclick={handleClose}></lightning-button>
+  </lightning-modal-footer>
+</template>

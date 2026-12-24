@@ -1,0 +1,71 @@
+<template>
+  <lightning-card>
+    <span slot="title" class="card-title">
+      <lightning-icon class="card-icon" icon-name="standard:date_time" size="small"></lightning-icon>
+      {title}
+    </span>
+    <p lwc:if={errorMessage} class="slds-p-horizontal_medium slds-text-color_error" role="alert">{errorMessage}</p>
+    <p lwc:if={overview} class="slds-p-horizontal_medium slds-m-bottom_small">
+      {timeText}
+    </p>
+    <p lwc:if={isEmpty} class="slds-p-horizontal_medium slds-text-color_weak">
+      Nenhuma política automática. Selecione uma política salva e ative a execução diária.
+    </p>
+    <div lwc:if={hasPolicies} class="slds-scrollable_x">
+      <table class="slds-table slds-table_cell-buffer slds-table_bordered" aria-label={title}>
+        <thead>
+          <tr>
+            <th scope="col">Política</th>
+            <th scope="col">Objeto</th>
+            <th scope="col">Exclui registros com</th>
+            <th scope="col">Filtros</th>
+            <th scope="col">Ativada por</th>
+            <th scope="col">Última execução automática</th>
+            <th scope="col">Status</th>
+            <th scope="col">Excluídos</th>
+          </tr>
+        </thead>
+        <tbody>
+          <template for:each={rows} for:item="row">
+            <tr key={row.id}>
+              <td>
+                <a href={row.url} data-id={row.id} data-object="PurgePolicy__c" onclick={handleOpenRecord}>{row.name}</a>
+              </td>
+              <td>{row.objectLabel}</td>
+              <td>{row.retention}</td>
+              <td>
+                {row.filters}
+                <p lwc:if={row.problem} class="slds-text-color_error">{row.problem}</p>
+              </td>
+              <td>{row.scheduledBy}</td>
+              <td>
+                <template lwc:if={row.lastRunId}>
+                  <a href={row.lastRunUrl} data-id={row.lastRunId} data-object="PurgeRun__c" onclick={handleOpenRecord}>
+                    <lightning-formatted-date-time
+                      value={row.lastRunDate}
+                      year="numeric"
+                      month="2-digit"
+                      day="2-digit"
+                      hour="2-digit"
+                      minute="2-digit"
+                    ></lightning-formatted-date-time>
+                  </a>
+                </template>
+                <span lwc:else class="slds-text-color_weak">Ainda não executou</span>
+              </td>
+              <td>
+                <lightning-badge
+                  lwc:if={row.lastRunId}
+                  class={row.badgeClass}
+                  label={row.lastRunStatusLabel}
+                  title={row.lastRunErrors}
+                ></lightning-badge>
+              </td>
+              <td><lightning-formatted-number value={row.lastRunDeleted}></lightning-formatted-number></td>
+            </tr>
+          </template>
+        </tbody>
+      </table>
+    </div>
+  </lightning-card>
+</template>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <deploymentStatus>Deployed</deploymentStatus>
+    <enableReports>true</enableReports>
+    <enableSearch>false</enableSearch>
+    <externalSharingModel>Private</externalSharingModel>
+    <label>Execução de Expurgo</label>
+    <nameField>
+        <displayFormat>EXP-{000000}</displayFormat>
+        <label>Número</label>
+        <type>AutoNumber</type>
+    </nameField>
+    <pluralLabel>Execuções de Expurgo</pluralLabel>
+    <searchLayouts>
+        <excludedStandardButtons>New</excludedStandardButtons>
+    </searchLayouts>
+    <sharingModel>Read</sharingModel>
+</CustomObject>

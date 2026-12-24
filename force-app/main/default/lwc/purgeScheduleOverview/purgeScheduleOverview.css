@@ -1,0 +1,12 @@
+/* Mesma cor de ícone do purgeManager. */
+.card-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+}
+
+/* O fundo fica só neste ícone: herdado, ele também cobriria os ícones sem fundo. */
+.card-icon {
+    --slds-c-icon-color-background: #6f3c89;
+    --sds-c-icon-color-background: #6f3c89;
+}
