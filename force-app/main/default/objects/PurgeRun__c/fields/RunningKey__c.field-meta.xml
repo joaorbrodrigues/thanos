@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>RunningKey__c</fullName>
+    <label>Chave de execução em andamento</label>
+    <description>Nome do objeto enquanto a execução está em andamento; vazio nos demais status. Por ser único, impede duas execuções simultâneas no mesmo objeto.</description>
+    <caseSensitive>false</caseSensitive>
+    <externalId>false</externalId>
+    <length>255</length>
+    <type>Text</type>
+    <unique>true</unique>
+</CustomField>

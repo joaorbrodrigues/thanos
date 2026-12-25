@@ -239,6 +239,40 @@ private class PurgeTest {
         Assert.areEqual(PurgeService.STATUS_CANCELLED, reload(runId).Status__c);
     }
 
+    private static void assertRunIsBlocked(PurgeRun__c run) {
+        try {
+            PurgeStore.saveRun(run);
+            Assert.fail('Não deveria gravar duas execuções em andamento para o mesmo objeto.');
+        } catch (PurgeException e) {
+            Assert.areEqual(PurgeService.ALREADY_RUNNING, e.getMessage());
+        }
+    }
+
+    // Grava direto em PurgeStore para reproduzir pedidos simultâneos, que passam juntos por requireNoRunning.
+    @IsTest
+    static void databaseBlocksSimultaneousRuns() {
+        configure();
+        PurgeRun__c waiting = createSimulatedRun(Datetime.now());
+        PurgeRun__c first = new PurgeRun__c(ObjectApiName__c = TARGET, Status__c = PurgeService.STATUS_COUNTING);
+        PurgeStore.saveRun(first);
+        PurgeStore.saveRun(new PurgeRun__c(ObjectApiName__c = 'Account', Status__c = PurgeService.STATUS_DELETING));
+
+        assertRunIsBlocked(new PurgeRun__c(ObjectApiName__c = TARGET, Status__c = PurgeService.STATUS_DELETING));
+        assertRunIsBlocked(
+            new PurgeRun__c(ObjectApiName__c = TARGET.toLowerCase(), Status__c = PurgeService.STATUS_COUNTING)
+        );
+        PurgeRun__c approved = new PurgeRun__c(Id = waiting.Id, Status__c = PurgeService.STATUS_DELETING);
+        assertRunIsBlocked(approved);
+        Assert.areEqual(PurgeService.STATUS_AWAITING_APPROVAL, reload(waiting.Id).Status__c);
+
+        // Atualizar o andamento mantém o bloqueio; finalizar libera.
+        PurgeStore.saveRun(new PurgeRun__c(Id = first.Id, MatchedCount__c = 1));
+        assertRunIsBlocked(approved);
+        PurgeStore.saveRun(new PurgeRun__c(Id = first.Id, Status__c = PurgeService.STATUS_FAILED));
+        PurgeStore.saveRun(approved);
+        Assert.areEqual(PurgeService.STATUS_DELETING, reload(waiting.Id).Status__c);
+    }
+
     @IsTest
     static void jobAbortedOutsideTheAppIsMarkedAsFailed() {
         configure();
