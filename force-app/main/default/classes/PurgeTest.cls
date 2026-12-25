@@ -546,6 +546,186 @@ private class PurgeTest {
         Assert.isFalse(reloadPolicy(policyId).IsScheduled__c);
     }
 
+    private static User createOtherUser() {
+        String unique = 'thanos' + Datetime.now().getTime() + '@example.com';
+        User other = new User(
+            Username = unique,
+            Email = unique,
+            LastName = 'Outro',
+            Alias = 'outro',
+            ProfileId = UserInfo.getProfileId(),
+            TimeZoneSidKey = 'America/Sao_Paulo',
+            LocaleSidKey = 'pt_BR',
+            LanguageLocaleKey = 'pt_BR',
+            EmailEncodingKey = 'UTF-8'
+        );
+        System.runAs(new User(Id = UserInfo.getUserId())) {
+            insert as system other;
+        }
+        return other;
+    }
+
+    @IsTest
+    static void switchingTheScheduleOffDoesNotReleaseTheAuthor() {
+        User other = createOtherUser();
+        configure();
+        Id policyId = createSimulatedRun(Datetime.now()).Policy__c;
+        PurgeController.setSchedule(policyId, true);
+
+        configure(new Set<String>{ PurgeService.OPERATOR_PERMISSION, PurgeService.APPROVER_PERMISSION }, false);
+        System.runAs(other) {
+            PurgeController.setSchedule(policyId, false);
+        }
+        Assert.areEqual(
+            other.Id,
+            [SELECT LastModifiedById FROM PurgePolicy__c WHERE Id = :policyId WITH SYSTEM_MODE].LastModifiedById
+        );
+        assertScheduleFails(policyId, 'Em produção');
+    }
+
+    @IsTest
+    static void onlyWhoSavedIsBlockedFromEnabling() {
+        User other = createOtherUser();
+        configure(new Set<String>{ PurgeService.OPERATOR_PERMISSION, PurgeService.APPROVER_PERMISSION }, false);
+        Id policyId = createPolicy();
+
+        // O usuário atual é o último a alterar o registro, mas não quem salvou a política.
+        PurgeStore.savePolicy(new PurgePolicy__c(Id = policyId, SavedBy__c = other.Id, RuleChangedBy__c = other.Id));
+        PurgeStore.saveRun(
+            new PurgeRun__c(
+                Policy__c = policyId,
+                ObjectApiName__c = TARGET,
+                Status__c = PurgeService.STATUS_AWAITING_APPROVAL,
+                CountedAt__c = Datetime.now()
+            )
+        );
+        PurgeController.setSchedule(policyId, true);
+        Assert.isTrue(reloadPolicy(policyId).IsScheduled__c);
+
+    }
+
+    private static void assertAuthors(Id policyId, Id savedBy, Id ruleChangedBy) {
+        PurgePolicy__c policy = [
+            SELECT SavedBy__c, RuleChangedBy__c
+            FROM PurgePolicy__c
+            WHERE Id = :policyId
+            WITH SYSTEM_MODE
+        ];
+        Assert.areEqual(savedBy, policy.SavedBy__c);
+        Assert.areEqual(ruleChangedBy, policy.RuleChangedBy__c);
+    }
+
+    @IsTest
+    static void renamingDoesNotReleaseTheAuthor() {
+        User other = createOtherUser();
+        configure(new Set<String>{ PurgeService.OPERATOR_PERMISSION, PurgeService.APPROVER_PERMISSION }, false);
+        Id policyId = createPolicy();
+
+        System.runAs(other) {
+            PurgeController.savePolicy(policyId, 'Renomeada', TARGET, 90, 200, filters());
+            assertScheduleFails(policyId, 'Em produção');
+        }
+        assertAuthors(policyId, other.Id, UserInfo.getUserId());
+        assertScheduleFails(policyId, 'Em produção');
+
+        System.runAs(other) {
+            PurgeController.savePolicy(policyId, 'Renomeada', TARGET, 120, 200, filters());
+        }
+        assertAuthors(policyId, other.Id, other.Id);
+    }
+
+    @IsTest
+    static void policyWithoutAuthorsMustBeSavedAgain() {
+        User other = createOtherUser();
+        configure(new Set<String>{ PurgeService.OPERATOR_PERMISSION, PurgeService.APPROVER_PERMISSION }, false);
+        Id policyId = createPolicy();
+        PurgeStore.savePolicy(new PurgePolicy__c(Id = policyId, SavedBy__c = null, RuleChangedBy__c = null));
+        assertScheduleFails(policyId, 'Não há registro');
+
+        System.runAs(other) {
+            PurgeController.savePolicy(policyId, 'Política', TARGET, 90, 200, filters());
+        }
+        assertAuthors(policyId, other.Id, UserInfo.getUserId());
+        assertScheduleFails(policyId, 'Em produção');
+    }
+
+    private static PurgePolicy__c scheduledPolicy(String name, Datetime scheduledAt) {
+        return new PurgePolicy__c(
+            Name = name,
+            ObjectApiName__c = TARGET,
+            RetentionDays__c = 90,
+            BatchSize__c = 200,
+            FiltersJson__c = filters(),
+            IsScheduled__c = true,
+            ScheduledBy__c = UserInfo.getUserId(),
+            ScheduledAt__c = scheduledAt
+        );
+    }
+
+    // Uma política já executada no ciclo, uma pendente e uma ativada depois do início do ciclo.
+    private static List<PurgePolicy__c> createCycle(String firstRunStatus) {
+        PurgeService.dailyHourForTest = Math.mod(PurgeService.getHour(Datetime.now()) + 23, 24);
+        List<PurgePolicy__c> policies = new List<PurgePolicy__c>{
+            scheduledPolicy('Interrompida', Datetime.now().addDays(-2)),
+            scheduledPolicy('Pendente', Datetime.now().addDays(-2)),
+            scheduledPolicy('Nova', Datetime.now())
+        };
+        PurgeStore.savePolicies(policies);
+        if (firstRunStatus != null) {
+            PurgeStore.saveRun(
+                new PurgeRun__c(
+                    Policy__c = policies[0].Id,
+                    ObjectApiName__c = TARGET,
+                    IsScheduled__c = true,
+                    Status__c = firstRunStatus
+                )
+            );
+        }
+        return policies;
+    }
+
+    @IsTest
+    static void interruptedCycleResumesWithTheRemainingPolicies() {
+        configure();
+        createTargets();
+        List<PurgePolicy__c> policies = createCycle(PurgeService.STATUS_CANCELLED);
+
+        Test.startTest();
+        new PurgeScheduler().execute(null);
+        Test.stopTest();
+
+        Map<Id, PurgeRun__c> runByPolicy = new Map<Id, PurgeRun__c>();
+        List<PurgeRun__c> runs = [
+            SELECT Policy__c, Status__c, DeletedCount__c, ErrorSummary__c
+            FROM PurgeRun__c
+            WITH SYSTEM_MODE
+        ];
+        for (PurgeRun__c run : runs) {
+            runByPolicy.put(run.Policy__c, run);
+        }
+        Assert.areEqual(2, runs.size(), 'A interrompida não se repete e a nova espera o próximo ciclo.');
+        PurgeRun__c resumed = runByPolicy.get(policies[1].Id);
+        Assert.areEqual(PurgeService.STATUS_COMPLETED, resumed.Status__c, 'Erros: ' + resumed.ErrorSummary__c);
+        Assert.areEqual(3, resumed.DeletedCount__c);
+        Assert.areEqual(PurgeService.STATUS_CANCELLED, runByPolicy.get(policies[0].Id).Status__c);
+    }
+
+    @IsTest
+    static void cycleIsNotResumedWhileRunning() {
+        configure();
+        createCycle(PurgeService.STATUS_DELETING);
+        new PurgeScheduler().execute(null);
+        Assert.areEqual(1, [SELECT COUNT() FROM PurgeRun__c WITH SYSTEM_MODE]);
+    }
+
+    @IsTest
+    static void cycleThatNeverStartedIsNotResumed() {
+        configure();
+        createCycle(null);
+        new PurgeScheduler().execute(null);
+        Assert.areEqual(0, [SELECT COUNT() FROM PurgeRun__c WITH SYSTEM_MODE]);
+    }
+
     private static void assertRejected(Database.Error[] errors) {
         Assert.areEqual(1, errors.size(), 'A alteração manual deveria ser rejeitada.');
         Assert.isTrue(errors[0].getMessage().contains('app Thanos'), errors[0].getMessage());

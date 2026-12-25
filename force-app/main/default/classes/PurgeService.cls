@@ -137,7 +137,15 @@ public without sharing class PurgeService {
         PurgePolicy__c saved = policy.Id == null
             ? null
             : [
-                  SELECT Name, ObjectApiName__c, RetentionDays__c, BatchSize__c, FiltersJson__c
+                  SELECT
+                      Name,
+                      ObjectApiName__c,
+                      RetentionDays__c,
+                      BatchSize__c,
+                      FiltersJson__c,
+                      SavedBy__c,
+                      RuleChangedBy__c,
+                      LastModifiedById
                   FROM PurgePolicy__c
                   WHERE Id = :policy.Id
                   WITH SYSTEM_MODE
@@ -147,9 +155,14 @@ public without sharing class PurgeService {
             policy.IsScheduled__c = false;
             policy.ScheduledBy__c = null;
             policy.ScheduledAt__c = null;
-        } else if (saved.Name.equals(policy.Name)) {
+            policy.RuleChangedBy__c = UserInfo.getUserId();
+        } else if (saved.RuleChangedBy__c == null) {
+            // Política anterior a este campo: o último a alterar o registro é o autor mais provável da regra.
+            policy.RuleChangedBy__c = saved.LastModifiedById;
+        } else if (saved.Name.equals(policy.Name) && saved.SavedBy__c != null) {
             return policy.Id;
         }
+        policy.SavedBy__c = UserInfo.getUserId();
         PurgeStore.savePolicy(policy);
         return policy.Id;
     }
@@ -289,7 +302,7 @@ public without sharing class PurgeService {
     public static void setSchedule(Id policyId, Boolean isEnabled) {
         requirePermission(isEnabled ? APPROVER_PERMISSION : OPERATOR_PERMISSION);
         PurgePolicy__c policy = [
-            SELECT Id, ObjectApiName__c, RetentionDays__c, FiltersJson__c, LastModifiedDate, LastModifiedById
+            SELECT Id, ObjectApiName__c, RetentionDays__c, FiltersJson__c, LastModifiedDate, SavedBy__c, RuleChangedBy__c
             FROM PurgePolicy__c
             WHERE Id = :policyId
             WITH SYSTEM_MODE
@@ -341,7 +354,76 @@ public without sharing class PurgeService {
     public static void startScheduledRunsIfDue() {
         if (getHour(Datetime.now()) == getDailyHour()) {
             startScheduledRuns();
+        } else {
+            resumeScheduledRuns();
         }
+    }
+
+    /**
+     * @description Continua o ciclo diário interrompido: um job cancelado ou que falha no start não chama
+     *              finish, que iniciaria a política seguinte. Só retoma um ciclo que já começou, sem repetir
+     *              políticas nem incluir as ativadas depois do início.
+     **/
+    private static void resumeScheduledRuns() {
+        Datetime cycleStart = getCycleStart();
+        if (cycleStart == null) {
+            return;
+        }
+        syncInterruptedRuns();
+        Integer started = [
+            SELECT COUNT()
+            FROM PurgeRun__c
+            WHERE IsScheduled__c = TRUE AND CreatedDate >= :cycleStart
+            WITH SYSTEM_MODE
+        ];
+        Integer running = [
+            SELECT COUNT()
+            FROM PurgeRun__c
+            WHERE IsScheduled__c = TRUE AND Status__c IN :RUNNING
+            WITH SYSTEM_MODE
+        ];
+        if (started == 0 || running > 0) {
+            return;
+        }
+        List<Id> policyIds = new List<Id>();
+        for (PurgePolicy__c policy : [
+            SELECT Id
+            FROM PurgePolicy__c
+            WHERE
+                IsScheduled__c = TRUE
+                AND ScheduledAt__c < :cycleStart
+                AND Id NOT IN (
+                    SELECT Policy__c
+                    FROM PurgeRun__c
+                    WHERE IsScheduled__c = TRUE AND CreatedDate >= :cycleStart AND Policy__c != NULL
+                )
+            WITH SYSTEM_MODE
+            ORDER BY ObjectApiName__c, Name
+            LIMIT :MAX_SCHEDULED_POLICIES
+        ]) {
+            policyIds.add(policy.Id);
+        }
+        startNextScheduled(policyIds);
+    }
+
+    /**
+     * @description Início da hora configurada mais recente, no fuso da org, ou null se a configuração for inválida.
+     **/
+    private static Datetime getCycleStart() {
+        Integer dailyHour = getDailyHour();
+        if (dailyHour == null) {
+            return null;
+        }
+        Long minuteInMs = 60000L;
+        Datetime candidate = Datetime.newInstance(Datetime.now().getTime() / minuteInMs * minuteInMs);
+        candidate = candidate.addMinutes(-Integer.valueOf(candidate.format('m', getTimeZone())));
+        for (Integer i = 0; i < 25; i++) {
+            if (getHour(candidate) == dailyHour) {
+                return candidate;
+            }
+            candidate = candidate.addHours(-1);
+        }
+        return null;
     }
 
     @TestVisible
@@ -440,8 +522,8 @@ public without sharing class PurgeService {
         if (getDailyHour() == null) {
             throw new PurgeException('O horário da execução diária não está configurado corretamente.');
         }
-        if (!isSandbox() && policy.LastModifiedById == UserInfo.getUserId()) {
-            throw new PurgeException('Em produção, quem salvou a política não pode ativar a execução automática.');
+        if (!isSandbox()) {
+            requireDifferentAuthor(policy);
         }
         if (!describeAllowed(policy.ObjectApiName__c).isDeletable()) {
             throw new PurgeException('Você não tem permissão para excluir registros deste objeto.');
@@ -468,6 +550,21 @@ public without sharing class PurgeService {
         ];
         if (scheduled >= MAX_SCHEDULED_POLICIES) {
             throw new PurgeException('O limite é de ' + MAX_SCHEDULED_POLICIES + ' políticas automáticas.');
+        }
+    }
+
+    /**
+     * @description Bloqueia quem salvou por último e quem definiu a regra: renomear a política não libera o autor.
+     *              Não usa LastModifiedById porque ativar ou desativar também altera o registro.
+     **/
+    private static void requireDifferentAuthor(PurgePolicy__c policy) {
+        if (policy.SavedBy__c == null || policy.RuleChangedBy__c == null) {
+            throw new PurgeException('Não há registro de quem salvou a política. Salve-a e simule novamente.');
+        }
+        if (policy.SavedBy__c == UserInfo.getUserId() || policy.RuleChangedBy__c == UserInfo.getUserId()) {
+            throw new PurgeException(
+                'Em produção, quem salvou a política ou alterou a regra não pode ativar a execução automática.'
+            );
         }
     }
 

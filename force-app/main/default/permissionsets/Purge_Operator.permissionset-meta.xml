@@ -104,6 +104,16 @@
     </fieldPermissions>
     <fieldPermissions>
         <editable>false</editable>
+        <field>PurgePolicy__c.RuleChangedBy__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
+        <field>PurgePolicy__c.SavedBy__c</field>
+        <readable>true</readable>
+    </fieldPermissions>
+    <fieldPermissions>
+        <editable>false</editable>
         <field>PurgePolicy__c.ScheduledAt__c</field>
         <readable>true</readable>
     </fieldPermissions>
