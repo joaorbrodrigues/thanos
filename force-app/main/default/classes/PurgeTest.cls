@@ -806,13 +806,13 @@ private class PurgeTest {
     @IsTest
     static void cascadeWarningListsOnlyRelevantChildren() {
         configure();
-        String parent = 'HistoricoNotificacao__c';
+        String parent = 'Account';
         PurgeService.allowedObjects = new Map<String, PurgeAllowedObject__mdt>{
             parent => new PurgeAllowedObject__mdt(ObjectApiName__c = parent, MinRetentionDays__c = 90, IsActive__c = true)
         };
 
         List<String> children = PurgeController.getContext().objects[0].cascadeChildren;
-        String businessChild = HistoricoEvento__c.SObjectType.getDescribe().getLabel();
+        String businessChild = Contact.SObjectType.getDescribe().getLabel();
         String platformChild = TopicAssignment.SObjectType.getDescribe().getLabel();
         Assert.isTrue(children.contains(businessChild), String.join(children, ', '));
         Assert.isFalse(children.contains(platformChild), String.join(children, ', '));
