@@ -36,7 +36,7 @@ Configuration is in custom metadata: `PurgeAllowedObject__mdt` (allowed objects 
 - In production, whoever simulated can't approve, and neither whoever last saved a policy (`SavedBy__c`) nor whoever last changed its rule (`RuleChangedBy__c`) can activate its daily run. Don't use `LastModifiedById` for this: toggling the daily run also changes it. Sandboxes allow both.
 - The approver also needs delete permission on the object.
 - Activating the daily run requires a simulation of the current version. Changing the rule turns the daily run off.
-- One run at a time per object. Daily policies run one after another, and a failure in one doesn't stop the rest. If a run is cancelled or its job dies, the next hourly job resumes the policies that haven't run in that cycle.
+- One run at a time per object, enforced by the unique field `PurgeRun__c.RunningKey__c`, which the trigger fills while a run is active. The count in `requireNoRunning` alone can't stop simultaneous requests. Daily policies run one after another, and a failure in one doesn't stop the rest. If a run is cancelled or its job dies, the next hourly job resumes the policies that haven't run in that cycle.
 - Triggers reject changes to policies and runs made outside `PurgeStore`, even by administrators. Deleting a policy manually is allowed; deleting a run is not.
 - Deleted records go to the Recycle Bin. Don't empty it from code.
 

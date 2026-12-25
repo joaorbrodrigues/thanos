@@ -22,7 +22,8 @@ public without sharing class PurgeService {
     private static final Integer MAX_SCHEDULED_POLICIES = 25;
     private static final Integer MAX_APPROVAL_WINDOW_HOURS = 168;
     private static final Integer MAX_BATCH_SIZE = 2000;
-    private static final Set<String> RUNNING = new Set<String>{ STATUS_COUNTING, STATUS_DELETING };
+    public static final Set<String> RUNNING = new Set<String>{ STATUS_COUNTING, STATUS_DELETING };
+    public static final String ALREADY_RUNNING = 'Já existe uma execução em andamento para este objeto.';
 
     @TestVisible
     private static Set<String> permissionsForTest;
@@ -219,15 +220,16 @@ public without sharing class PurgeService {
         requireNoRunning(run.ObjectApiName__c);
 
         Integer batchSize = run.Policy__r?.BatchSize__c == null ? 200 : run.Policy__r.BatchSize__c.intValue();
-        PurgeStore.saveRun(
-            new PurgeRun__c(
-                Id = run.Id,
-                Status__c = STATUS_DELETING,
-                ApprovedBy__c = UserInfo.getUserId(),
-                ApprovedAt__c = Datetime.now(),
-                JobId__c = Database.executeBatch(new PurgeBatch(run.Id, run.Query__c, true), batchSize)
-            )
+        PurgeRun__c approved = new PurgeRun__c(
+            Id = run.Id,
+            Status__c = STATUS_DELETING,
+            ApprovedBy__c = UserInfo.getUserId(),
+            ApprovedAt__c = Datetime.now()
         );
+        // Grava antes de iniciar o job: se outra execução do objeto começou ao mesmo tempo, falha aqui.
+        PurgeStore.saveRun(approved);
+        approved.JobId__c = Database.executeBatch(new PurgeBatch(run.Id, run.Query__c, true), batchSize);
+        PurgeStore.saveRun(approved);
     }
 
     /**
@@ -658,6 +660,7 @@ public without sharing class PurgeService {
         ];
     }
 
+    // Verificação antecipada; quem garante a regra em pedidos simultâneos é PurgeRun__c.RunningKey__c.
     private static void requireNoRunning(String objectApiName) {
         Integer running = [
             SELECT COUNT()
@@ -666,7 +669,7 @@ public without sharing class PurgeService {
             WITH SYSTEM_MODE
         ];
         if (running > 0) {
-            throw new PurgeException('Já existe uma execução em andamento para este objeto.');
+            throw new PurgeException(ALREADY_RUNNING);
         }
     }
 
